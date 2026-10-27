@@ -2,7 +2,7 @@
 
 Read when: listing, searching, exporting, showing, inspecting local message context, or mutating stored messages.
 
-Most `wacli messages` commands read from the local store. `messages edit`, `messages delete`, `messages revoke`, and `messages forward` are remote WhatsApp mutations and require an authenticated, writable store.
+Most `wacli messages` commands read from the local store. `messages edit`, `messages pin`, `messages unpin`, `messages delete`, `messages revoke`, and `messages forward` are remote WhatsApp mutations and require an authenticated, writable store.
 WhatsApp status broadcasts are stored separately in `status_messages`; they are not returned by `messages list`, `messages search`, or `messages export`.
 
 ## Commands
@@ -15,6 +15,8 @@ wacli messages export [--chat JID] [--limit N] [--after DATE] [--before DATE] [-
 wacli messages show --chat JID --id MSG_ID
 wacli messages context --chat JID --id MSG_ID [--before N] [--after N]
 wacli messages edit --chat JID --id MSG_ID --message TEXT [--mention USER] [--post-send-wait 2s]
+wacli messages pin --chat JID --id MSG_ID [--duration 24h|7d|30d] [--post-send-wait 2s]
+wacli messages unpin --chat JID --id MSG_ID [--post-send-wait 2s]
 wacli messages delete --chat JID --id MSG_ID [--for-me] [--delete-media] [--post-send-wait 2s]
 wacli messages purge --chat JID --id MSG_ID [--dry-run] [--confirm]
 wacli messages revoke --chat JID --id MSG_ID [--post-send-wait 2s]
@@ -182,6 +184,7 @@ JSON adds `quoted_sender_name` and `quoted_text` to replies. Both are looked up 
 ## Edit and Delete
 
 - `messages edit` updates one of your own recent sent text messages. WhatsApp only accepts edits inside its current edit window. An edit replaces the whole message, so pass each person to keep tagged with repeatable `--mention USER`, as with `send text`; without it, an `@number` in the new text shows as plain text. A running `sync --follow` from before `--mention` refuses such an edit and sends nothing; restart sync after upgrading.
+- `messages pin` pins a stored message for everyone in its chat for 24h, 7d, or 30d (default); `messages unpin` removes that pin. WhatsApp keeps a few pins per chat, so unpin the old one when pinning its replacement. A running `sync` performs both through its send socket.
 - `messages delete` revokes one of your own sent messages for everyone. `messages revoke` is the explicit form of the same delete-for-everyone operation.
 - `messages delete --for-me` removes a stored message only for your WhatsApp account using WhatsApp's `deleteMessageForMe` app-state patch; it can target messages sent by you or by others. `--delete-media` is only valid with `--for-me`.
 - `messages forward` forwards a stored text, image, video, GIF, audio, sticker, or document message to another recipient and marks the outgoing copy as forwarded. Media forwards require synced media metadata; reaction forwarding is not supported.
@@ -207,6 +210,8 @@ wacli messages show --chat 1234567890@s.whatsapp.net --id ABC123
 wacli messages context --chat 1234567890@s.whatsapp.net --id ABC123 --before 3 --after 3
 wacli messages edit --chat 1234567890@s.whatsapp.net --id ABC123 --message "updated text"
 wacli messages edit --chat 123456789@g.us --id ABC123 --message "updated @15551234567" --mention +15551234567
+wacli messages pin --chat 123456789@g.us --id ABC123 --duration 30d
+wacli messages unpin --chat 123456789@g.us --id ABC123
 wacli messages delete --chat 1234567890@s.whatsapp.net --id ABC123
 wacli messages delete --chat 1234567890@s.whatsapp.net --id ABC123 --for-me
 wacli messages purge --chat 1234567890@s.whatsapp.net --id ABC123 --dry-run

@@ -92,6 +92,7 @@ type sendDelegateRequest struct {
 	GroupCommunity       bool     `json:"group_community,omitempty"`
 	GroupLinkedParent    string   `json:"group_linked_parent,omitempty"`
 	GroupResetInvite     bool     `json:"group_reset_invite,omitempty"`
+	PinDurationMS        int64    `json:"pin_duration_ms,omitempty"`
 	PostSendWaitMS       int64    `json:"post_send_wait_ms,omitempty"`
 	TimeoutMS            int64    `json:"timeout_ms,omitempty"`
 	DeadlineUnixMS       int64    `json:"deadline_unix_ms,omitempty"`
@@ -451,6 +452,8 @@ func executeDelegatedSend(parent context.Context, a *app.App, req sendDelegateRe
 		return executeDelegatedPresenceSubscribe(ctx, a, req)
 	case "edit", editMentionsKind:
 		return executeDelegatedEdit(ctx, a, req)
+	case messagePinKind, messageUnpinKind:
+		return executeDelegatedMessagePin(ctx, a, req)
 	case markReadKind:
 		return executeDelegatedMarkRead(ctx, a, req)
 	case markReadThroughKind:
