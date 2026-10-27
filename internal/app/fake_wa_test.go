@@ -615,6 +615,10 @@ func (f *fakeWA) EditMessage(ctx context.Context, chat types.JID, targetID types
 	return types.MessageID("editid"), nil
 }
 
+func (f *fakeWA) PinMessage(ctx context.Context, chat, sender types.JID, targetID types.MessageID, pin bool, duration time.Duration) (types.MessageID, error) {
+	return types.MessageID("pinid"), nil
+}
+
 func (f *fakeWA) Upload(ctx context.Context, data []byte, mediaType whatsmeow.MediaType) (whatsmeow.UploadResponse, error) {
 	return whatsmeow.UploadResponse{}, nil
 }

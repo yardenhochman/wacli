@@ -4,10 +4,12 @@ import (
 	"context"
 	"fmt"
 	"strings"
+	"time"
 
 	"go.mau.fi/whatsmeow"
 	"go.mau.fi/whatsmeow/appstate"
 	waProto "go.mau.fi/whatsmeow/binary/proto"
+	"go.mau.fi/whatsmeow/proto/waCommon"
 	"go.mau.fi/whatsmeow/proto/waE2E"
 	"go.mau.fi/whatsmeow/proto/waSyncAction"
 	"go.mau.fi/whatsmeow/types"
@@ -142,4 +144,51 @@ func (c *Client) Upload(ctx context.Context, data []byte, mediaType whatsmeow.Me
 		return whatsmeow.UploadResponse{}, fmt.Errorf("not connected")
 	}
 	return cli.Upload(ctx, data, mediaType)
+}
+
+// PinMessageDurations are the pin lengths WhatsApp clients offer.
+var PinMessageDurations = map[time.Duration]bool{
+	24 * time.Hour:      true,
+	7 * 24 * time.Hour:  true,
+	30 * 24 * time.Hour: true,
+}
+
+// BuildPinMessage builds a pin-for-all (or unpin-for-all) message for the target
+// message key. Pins carry their expiry in MessageContextInfo, like WhatsApp Web.
+func BuildPinMessage(key *waCommon.MessageKey, pin bool, duration time.Duration, now time.Time) *waE2E.Message {
+	typ := waE2E.PinInChatMessage_UNPIN_FOR_ALL
+	if pin {
+		typ = waE2E.PinInChatMessage_PIN_FOR_ALL
+	}
+	msg := &waE2E.Message{PinInChatMessage: &waE2E.PinInChatMessage{
+		Key:               key,
+		Type:              typ.Enum(),
+		SenderTimestampMS: proto.Int64(now.UnixMilli()),
+	}}
+	if pin {
+		msg.MessageContextInfo = &waE2E.MessageContextInfo{
+			MessageAddOnDurationInSecs: proto.Uint32(uint32(duration / time.Second)),
+			MessageAddOnExpiryType:     waE2E.MessageContextInfo_STATIC.Enum(),
+		}
+	}
+	return msg
+}
+
+// PinMessage pins (or unpins) a message for everyone in the chat.
+func (c *Client) PinMessage(ctx context.Context, chat, sender types.JID, targetID types.MessageID, pin bool, duration time.Duration) (types.MessageID, error) {
+	if pin && !PinMessageDurations[duration] {
+		return "", fmt.Errorf("pin duration must be 24h, 7d, or 30d")
+	}
+	c.mu.Lock()
+	cli := c.client
+	c.mu.Unlock()
+	if cli == nil || !cli.IsConnected() {
+		return "", fmt.Errorf("not connected")
+	}
+	key := cli.BuildMessageKey(chat, sender, targetID)
+	resp, err := cli.SendMessage(ctx, chat, BuildPinMessage(key, pin, duration, time.Now()))
+	if err != nil {
+		return "", err
+	}
+	return resp.ID, nil
 }
