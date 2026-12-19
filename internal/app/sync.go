@@ -800,6 +800,9 @@ func (a *App) warnUnhandledPayload(pm wa.ParsedMessage) {
 }
 
 func baseDisplayText(pm wa.ParsedMessage) string {
+	if pm.PinNotice != "" {
+		return pm.PinNotice
+	}
 	if pm.Call != nil {
 		return callDisplayText(*pm.Call)
 	}

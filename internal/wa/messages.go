@@ -101,6 +101,8 @@ type ParsedMessage struct {
 	Edited           bool
 	Revoked          bool
 	Call             *ParsedCallEvent
+	// PinNotice is set for a pin or unpin event (not content: it adds no unread).
+	PinNotice string
 	// UnhandledPayload names the populated waE2E.Message field when parsing
 	// extracted no content at all. Empty when the message was understood.
 	UnhandledPayload string
@@ -194,7 +196,7 @@ func (pm ParsedMessage) HasContent() bool {
 // discarding content. Field names come from the protobuf descriptor, so new
 // WhatsApp message types are reported without needing a code change here.
 func markUnhandledPayload(m *waProto.Message, pm *ParsedMessage) {
-	if m == nil || pm == nil || pm.HasContent() {
+	if m == nil || pm == nil || pm.HasContent() || pm.PinNotice != "" {
 		return
 	}
 	var names []string
@@ -268,6 +270,7 @@ func extractWAProto(m *waProto.Message, pm *ParsedMessage) *waProto.Message {
 		return leaf
 	}
 	extractReaction(m, pm)
+	extractPinNotice(m, pm)
 	extractPlainText(m, pm)
 	extractMedia(m, pm)
 	extractLocation(m, pm)
@@ -353,6 +356,21 @@ func applyProtocolKey(key *waProto.MessageKey, pm *ParsedMessage) {
 	}
 	if key.FromMe != nil {
 		pm.FromMe = key.GetFromMe()
+	}
+}
+
+// Stored display texts of pin events. Consumers skip them by exact match on a row with no text or media.
+const (
+	PinNoticePinned   = "Pinned a message"
+	PinNoticeUnpinned = "Unpinned a message"
+)
+
+func extractPinNotice(m *waProto.Message, pm *ParsedMessage) {
+	switch m.GetPinInChatMessage().GetType() {
+	case waProto.PinInChatMessage_PIN_FOR_ALL:
+		pm.PinNotice = PinNoticePinned
+	case waProto.PinInChatMessage_UNPIN_FOR_ALL:
+		pm.PinNotice = PinNoticeUnpinned
 	}
 }
 
