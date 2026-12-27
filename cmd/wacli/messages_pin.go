@@ -92,6 +92,7 @@ func newMessagesPinCmd(flags *rootFlags) *cobra.Command {
 	cmd.Flags().StringVar(&chat, "chat", "", "chat JID, phone number, or contact/group/chat name")
 	cmd.Flags().StringVar(&id, "id", "", "message ID to pin")
 	cmd.Flags().StringVar(&duration, "for", "7d", "how long the pin lasts: 24h, 7d or 30d")
+	addPinDurationAlias(cmd)
 	cmd.Flags().BoolVar(&unpin, "unpin", false, "unpin the message instead")
 	cmd.Flags().DurationVar(&postSendWait, "post-send-wait", postSendRetryReceiptWait, "keep the connection alive after the pin so retry receipts can be handled (0 disables)")
 	return cmd

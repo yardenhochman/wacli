@@ -15,7 +15,8 @@ wacli messages export [--chat JID] [--limit N] [--after DATE] [--before DATE] [-
 wacli messages show --chat JID --id MSG_ID
 wacli messages context --chat JID --id MSG_ID [--before N] [--after N]
 wacli messages edit --chat JID --id MSG_ID --message TEXT [--mention USER] [--post-send-wait 2s]
-wacli messages pin --chat JID --id MSG_ID [--for 24h|7d|30d] [--unpin] [--post-send-wait 2s]
+wacli messages pin --chat JID --id MSG_ID [--for|--duration 24h|7d|30d] [--unpin] [--post-send-wait 2s]
+wacli messages unpin --chat JID --id MSG_ID [--post-send-wait 2s]
 wacli messages delete --chat JID --id MSG_ID [--sender JID | --for-me [--delete-media]] [--post-send-wait 2s]
 wacli messages purge --chat JID --id MSG_ID [--dry-run] [--confirm]
 wacli messages revoke --chat JID --id MSG_ID [--sender JID] [--post-send-wait 2s]
